@@ -1,0 +1,4 @@
+lr:  {C: [loguniform, 0.001, 100], max_iter: 2000}
+rf:  {n_estimators: [100,200,400], max_depth: [null,10,20,40], min_samples_leaf: [1,2,5], max_features: [sqrt, 0.5]}
+xgb: {n_estimators: [100,200,400,800], max_depth: [3,4,6,8,10], learning_rate: [loguniform, 0.01, 0.3], subsample: [uniform, 0.6, 1.0], colsample_bytree: [uniform, 0.6, 1.0]}
+mlp: {hidden: [[64],[128],[64,32],[128,64]], alpha: [loguniform, 0.00001, 0.01], learning_rate_init: [loguniform, 0.0001, 0.01], max_iter: 200}

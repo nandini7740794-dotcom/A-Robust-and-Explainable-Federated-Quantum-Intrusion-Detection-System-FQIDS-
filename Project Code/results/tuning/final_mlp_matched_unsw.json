@@ -1,0 +1,16 @@
+{
+  "partition": "iid",
+  "strategy": "qgan",
+  "epsilon": 1.0,
+  "qkd": true,
+  "model": "mlp_matched",
+  "batch": 128,
+  "ratio": 0.5,
+  "lr": 0.01,
+  "local_epochs": 5,
+  "clip_mult": 2.0,
+  "sources": {
+    "step_9_3": "mlp_matched_unsw_best.json",
+    "step_9_4": "fl_best_mlp_matched_unsw.json"
+  }
+}

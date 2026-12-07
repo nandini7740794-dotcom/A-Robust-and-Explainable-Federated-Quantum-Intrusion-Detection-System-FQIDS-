@@ -1,0 +1,13 @@
+# Paper Section 4.1 target environment (reference only — not enforced at runtime).
+# Developer runs in this package may use different hardware; see README.txt section 6.5.
+
+source: manuscript Section 4.1 / load_defaults()["paper_targets"].hardware_section_4_1
+
+python: "3.11"
+cpu: 32-core Xeon
+ram_gb: 256
+gpu: NVIDIA A100
+
+notes:
+  xgboost: Set configs/defaults.yaml baselines.xgb_device to cuda on this stack (CPU remains the default for portability).
+  quantum_simulator: PennyLane default.qubit on CPU/GPU per local install; no hardware QPU in manuscript experiments.

@@ -1,0 +1,7 @@
+{
+  "batch": 32,
+  "ratio": 1.0,
+  "cv_lr": 0.01,
+  "mean_val_loss": 0.17763236676611416,
+  "fold_models": "results/tuning/mlp_matched_cicids_best_folds"
+}

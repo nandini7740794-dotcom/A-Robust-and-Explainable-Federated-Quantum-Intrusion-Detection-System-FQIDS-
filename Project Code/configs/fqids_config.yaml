@@ -1,0 +1,155 @@
+# FQIDS: hyperparameters, experimental settings and random seeds (published Table 2 / Sections 3–4).
+# Training: configs/defaults.yaml (Table 2 protocol always on). Checklist only: paper_targets.yaml.
+# metrics.json is produced by training — not copied from paper_targets.yaml.
+# Before training: python scripts/verify_paper_protocol.py
+#
+# This file is a readable summary. The code reads configs/defaults.yaml (all settings) and
+# results/tuning/final_{unsw,cicids}.json (the selected learning rate, batch size and QGAN ratio).
+# scripts/package_code.py checks that every value below equals the value the code uses; a mismatch stops the build.
+
+seeds:
+  main_ten: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]   # main comparison, ablations, augmentation, QKD, attacks, held-out families
+  five_seed_subset: [0, 1, 2, 3, 4]          # explainability, partitions and dropout, DP + membership inference, noise + ZNE
+  three_seed_subset: [0, 1, 2]               # sensitivity analysis (Table 9)
+  # Fixed data seeds. All three are seeds.data_seed in configs/defaults.yaml.
+  cicids2017_subsampling: 0     # np.random.default_rng(0) in fqids.data.subsample (stratified by family, >= 1,000 per family)
+  cicids2017_split: 0           # sklearn train_test_split(random_state=0), stratified 80/20 train/test (fqids.splits)
+  training_subset_20000: 0      # random_state=0: 20,000-record stratified subset, then 18,000 fit / 2,000 validation
+  cv_folds: 0                   # StratifiedKFold(5, shuffle=True, random_state=0) inside the 18,000 fit records
+  qkd_stream_offset: 100000     # BB84 uses default_rng(training seed + 100000), a stream separate from training
+  mia_shadow_seed: 0            # membership-inference member / non-member / shadow draws
+  # The training seed (main_ten etc.) sets torch, numpy and random (fqids.config.seed_all), the node partition,
+  # weight initialisation, Poisson sampling and DP noise.
+
+data:
+  unsw_nb15:
+    fit: 18000                  # manuscript Table 2 / Section 3.2
+    validation: 2000
+    test: 82332                 # complete official test file
+    fit_attack_share_pct: 68    # manuscript Table 2 / Section 3.2 (18,000-record fit subset)
+    train_subsample_attack_frac: 0.68   # stratified 20k draw from deduped train pool (defaults.yaml)
+    pca_components_k: 30        # Table 2; 94% variance rule → k = 28 on this fit set (k = 30 keeps 95.9%)
+  cicids2017:
+    subsample_rows: 138450      # manuscript Table 2 / Section 3.2 (stratified subsample)
+    subsample_attack_flows: 54180
+    subsample_frac: 0.0925      # family caps + protocol_subsample_attack_target top-up
+    fit: 18000
+    validation: 2000
+    test: 27690                 # manuscript Table 2 / Section 3.2
+    test_attack_flows: 10836    # manuscript Table 2 / Section 3.2 (exact test split when paper_protocol)
+    test_benign_flows: 16854
+    test_attack_share_pct: 39.1 # manuscript Table 2 / Section 3.2
+    pca_components_k: 16
+  preprocessing:
+    pca_variance: 0.94
+    one_hot_top_categories: 10  # UNSW-NB15 proto / service / state, plus 'other'
+    clip_percentiles: [0.5, 99.5]
+    scaling: min-max to [0, 1] on training min/max, out-of-range values clipped
+    fitted_on: training rows only (refitted per CV fold and per held-out family)
+
+qnn:
+  qubits: 4
+  layers_per_block: 2           # L
+  rotations_per_qubit: 3        # Rot gate per qubit + CNOT ring (strongly entangling)
+  encoding: angle RY, data re-uploading, B = ceil(k / 4) blocks
+  parameters_P: {unsw_nb15: 194, cicids2017: 98}
+  init_std: 0.1
+  optimiser: Adam
+  learning_rate: {unsw_nb15: 0.005, cicids2017: 0.01}   # selected from [0.005, 0.01, 0.05] by 5-fold CV
+  batch_size: {unsw_nb15: 64, cicids2017: 32}
+  shots_noise_experiments: 4096
+
+qgan:
+  qubits: 6
+  layers: 3
+  patches: {unsw_nb15: 5, cicids2017: 3}
+  generator_parameters: {unsw_nb15: 90, cicids2017: 54}
+  discriminator_hidden: [32, 16]
+  lr_generator: 0.01
+  lr_discriminator: 0.001
+  iterations: 300
+  batch: 64
+  target_minority_ratio: 1.0    # selected from [0.5, 1.0] on validation data
+
+federated:
+  nodes: 10
+  local_epochs_E: 5
+  max_rounds_T: 100
+  early_stopping_patience: 10
+  partitions: [iid, label skew Dirichlet 0.5, label skew Dirichlet 0.1, quantity skew Dirichlet 0.5]
+  min_records_per_node: 100
+  dropout_fractions: [0.1, 0.3]
+  aggregation: weighted by real (pre-augmentation) records
+
+differential_privacy:
+  mechanism: record-level DP-SGD, Poisson sampling, Renyi accountant (Opacus)
+  epsilons: [0.5, 1, 2, 4, 8]
+  delta: 1.0e-5
+  sampling_rate_q: {unsw_nb15: 0.0356, cicids2017: 0.0178}    # batch / 1,800 records per node
+  clipping_bound_C: {unsw_nb15: 0.82, unsw_nb15_42feat: 0.82, cicids2017: 0.64, cicids2017_day: 0.64}
+  # fixed C per dataset (configs/defaults.yaml dp.clip_bound); × run.clip_mult; median-norm fallback if unset.
+  # Runs finished before 2026-12-07 used clip_mult × median gradient norm and must be re-run for manuscript C.
+  noise_multiplier_sigma: calibrated per target epsilon by the accountant (fqids.privacy.accountant)
+
+qkd:
+  protocol: BB84 (simulated)
+  raw_qubits: 1024
+  qber_sample_fraction: 0.10
+  abort_qber: 0.11
+  error_correction_efficiency_fEC: 1.16
+  key_bits: 256
+  rekey_attempts: 1                        # defaults.yaml qkd.rekey (when disable_rekey_for_repro is false)
+  reference_qkd_narrative: false              # table/figure reference only (manuscript Section 5.5 text)
+  disable_rekey_for_repro: true            # paper_protocol: FL sim rekey=0 (Sec 5.5 benign channel narrative)
+  channel_bit_flip: 0.02
+  eavesdropper_fractions: [0.1, 0.25, 0.5, 1.0]
+  transport: AES-256-GCM, 96-bit nonce, 16-byte tag
+
+noise:
+  depolarising_p: [0, 0.001, 0.005, 0.01, 0.02, 0.05]
+  amplitude_damping: 0.002
+  readout_error: 0.01
+  shots: 4096
+  zne_scales: [1, 3, 5]         # global unitary folding; Richardson and linear extrapolation
+  eval_rows: 18000              # one fixed label-stratified test subset per dataset (data seed 0), the same for every seed
+
+adversarial:
+  attacks: [FGSM, PGD, QGAN evasion generator, black-box transfer]
+  eta: [0.01, 0.05, 0.1]        # L-infinity budget on standardised features
+  pgd_steps: 20
+  pgd_restarts: 5
+  pgd_step_size: eta / 4
+  attacked_rows: 2000           # correctly classified, label-stratified test rows per seed
+
+membership_inference:
+  attacks: [loss threshold, shadow model]
+  members_evaluated: 5000
+  shadow_models: 8              # 18,000 rows each; shadows 1-3 disjoint, 4-8 random subsets of the same non-member pool
+
+held_out_families:
+  unsw_nb15: [Exploits, Reconnaissance, DoS]
+  cicids2017: [PortScan, DoS Hulk, Web Attack - Brute Force]
+  augmentation_variants: [none, smote, ctgan, qgan]
+  seeds: main_ten                                        # zeroday.seeds = main (10 seeds 0–9; Table 18 / Fig. 13)
+  rare_families_cicids2017: [Heartbleed, Infiltration]   # reported separately (11 and 36 flows)
+  baselines: [xgb, mlp_matched]                           # XGBoost and FedAvg-MLP held-out runs
+  tested_flows: UNSW-NB15 test-file flows; CICIDS2017 every flow of the family (none is used for training)
+  # Held-out jobs that used seeds 0–4 only must be re-run after this change (see README section 6).
+
+baselines:
+  tuning: 20-trial random search, 5-fold CV inside the fit subset (configs/search_spaces.yaml)
+  implemented: [logistic regression, random forest, XGBoost, parameter-matched MLP, centralised QNN,
+                FedAvg-MLP (matched MLP, federated), FedProx-MLP, DP-FedAvg-MLP, VQC-style quantum baseline,
+                sinusoidal-feature MLP (Table 10), bounded-output MLP (Table 10)]
+  xgb_device: cuda                        # manuscript stack (configs/reference_hardware.yaml); use cpu without GPU
+  fedprox_mu_grid: [0.001, 0.01, 0.1]   # chosen on validation loss, seed 0
+  table10_controls_settings: [iid, label skew dir0.1, DP epsilon 1, PGD]
+  matched_mlp_tolerance: 0.05   # parameters within 5% of P
+  matched_mlp_cicids2017: 16-5-2-1   # 100 parameters (manuscript Table 10; mlp_match.architecture_overrides)
+  bounded_output_mlp_cicids2017: 102  # Table 10 control
+
+explainability:
+  method: KernelSHAP on the scaled PCA components, mapped back to network features with squared PCA loadings (Eq. 26)
+  background_rows: 100
+  explained_rows: 1000          # label-stratified test rows
+  top_k: [3, 5, 10]

@@ -1,0 +1,7 @@
+{
+  "batch": 64,
+  "ratio": 0.5,
+  "cv_lr": 0.005,
+  "mean_val_loss": 0.2649030310781446,
+  "fold_models": "results/tuning/qnn_unsw_best_folds"
+}

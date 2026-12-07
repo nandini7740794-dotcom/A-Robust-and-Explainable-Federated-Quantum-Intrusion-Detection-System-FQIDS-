@@ -1,0 +1,7 @@
+{
+  "batch": 128,
+  "ratio": 0.5,
+  "cv_lr": 0.01,
+  "mean_val_loss": 0.25205221819276796,
+  "fold_models": "results/tuning/mlp_matched_unsw_best_folds"
+}

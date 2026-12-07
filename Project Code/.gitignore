@@ -1,0 +1,23 @@
+# Measured training outputs (real metrics.json per run)
+runs/*
+!runs/README.txt
+
+results/tables/
+results/efficiency_*.csv
+results/errorbars_*.csv
+results/noise_long.csv
+results/attacks.csv
+results/mia.csv
+results/xai.csv
+results/xai_features.csv
+results/table24_*.csv
+results/figdata/
+
+results/tuning/*.csv
+
+figures/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/

@@ -1,0 +1,318 @@
+# Verification checklist ONLY — compare trained runs via verify_paper_protocol.py --check-headline.
+# This file is NOT copied into metrics.json. All paper numbers must come from runs/ after training.
+
+source: published headline targets for acceptance testing
+
+headline:
+  fqids_attack_f1:
+    unsw_nb15: 94.1
+    cicids2017: 97.7
+  fqids_accuracy:
+    unsw_nb15: 93.5
+    cicids2017: 98.2
+  ranking_vs_xgb_rf: FQIDS highest (above XGBoost and random forest on both datasets)
+
+experimental_design:
+  held_out_family_seeds: 10
+  held_out_seed_set: main
+
+training_efficiency:
+  rounds_to_early_stop:
+    unsw_nb15: 43.2
+    cicids2017: 39.6
+  mean_time_per_round_s:
+    unsw_nb15: 18.6
+    cicids2017: 14.85
+
+hardware_section_4_1:
+  python: "3.11"
+  cpu: 32-core Xeon
+  ram_gb: 256
+  gpu: NVIDIA A100
+
+class_balance:
+  unsw_nb15_fit_attack_share_pct: 68
+  cicids2017_test:
+    attack_flows: 10836
+    benign_flows: 16854
+    attack_share_pct: 39.1
+
+preprocess_table_2:
+  pca_variance_rule: 0.94
+  pca_k_unsw_nb15: 30
+
+circuit:
+  depth:
+    unsw_nb15: 152
+    cicids2017: 76
+  trainable_parameters_P:
+    unsw_nb15: 194
+    cicids2017: 98
+  uplink_bytes_per_node_per_round:
+    unsw_nb15: 868
+    cicids2017: 484
+
+matched_mlp_table_10:
+  cicids2017_architecture: 16-5-2-1
+  cicids2017_parameters: 100
+  bounded_output_control_parameters: 102
+
+qkd_reporting:
+  section_5_5_text: no node-rounds re-keyed or aborted under benign FL channel
+  bb84_key_derivation_per_node_ms: 8.0
+  aes256_gcm_per_update_ms: 0.4
+
+dp_clip_bound_table_2:
+  unsw: 0.82
+  unsw42: 0.82
+  cicids: 0.64
+  cicids_day: 0.64
+
+figures:
+  fig05_main:
+    models:
+      - FQIDS
+      - Centralised QNN
+      - FedAvg-MLP
+      - FedProx-MLP
+      - DP-FedAvg-MLP
+      - MLP (centralised)
+      - Logistic regression
+      - Random forest
+      - XGBoost
+      - QGAN-IDS
+      - VQC-style
+    f1:
+      UNSW-NB15: [94.1, 93.6, 92.0, 91.8, 88.5, 92.6, 85.0, 93.0, 93.4, 90.2, 87.1]
+      CICIDS2017: [97.7, 97.3, 96.1, 96.0, 92.4, 96.8, 88.9, 97.0, 97.2, 94.5, 90.3]
+    f1_sd: [0.3, 0.4, 0.5, 0.5, 0.9, 0.4, 0.1, 0.2, 0.2, 0.8, 1.0]
+    fpr:
+      UNSW-NB15: [5.8, 6.1, 7.4, 7.6, 10.2, 6.9, 13.5, 6.5, 6.2, 8.8, 11.0]
+      CICIDS2017: [1.1, 1.3, 1.9, 2.0, 3.6, 1.6, 5.4, 1.4, 1.3, 2.6, 4.2]
+    fqids_accuracy:
+      UNSW-NB15: 93.5
+      CICIDS2017: 98.2
+
+  fig06_ablation:
+    variants:
+      - FQIDS (full, no DP)
+      - without QKD + AES-GCM
+      - centralised (no FL)
+      - QGAN → SMOTE
+      - QGAN → none
+      - with DP (ε ≈ 1)
+  fig06_values:
+    UNSW-NB15:
+      - {f1: 94.1, p_holm: null}
+      - {f1: 94.0, p_holm: 0.82}
+      - {f1: 94.4, p_holm: 0.41}
+      - {f1: 93.2, p_holm: 0.0098}
+      - {f1: 92.6, p_holm: 0.0098}
+      - {f1: 90.8, p_holm: 0.0098}
+    CICIDS2017:
+      - {f1: 97.7, p_holm: null}
+      - {f1: 97.6, p_holm: 0.74}
+      - {f1: 97.9, p_holm: 0.146}
+      - {f1: 97.1, p_holm: 0.0098}
+      - {f1: 96.5, p_holm: 0.0098}
+      - {f1: 94.2, p_holm: 0.0098}
+
+  fig07_partitions:
+    settings:
+      - IID
+      - Label skew α = 0.5
+      - Label skew α = 0.1
+      - Quantity skew β = 0.5
+      - Dropout 10%
+      - Dropout 30%
+    f1_federated:
+      UNSW-NB15: [94.1, 92.5, 90.2, 93.8, 93.9, 93.1]
+      CICIDS2017: [97.7, 96.4, 94.6, 97.5, 97.5, 96.9]
+    f1_centralised:
+      UNSW-NB15: 94.4
+      CICIDS2017: 97.9
+    rounds:
+      UNSW-NB15: [43.2, 51.6, 64.3, 45.0, 46.8, 52.9]
+      CICIDS2017: [39.6, 47.1, 58.8, 41.2, 42.5, 48.3]
+    max_rounds: 100
+
+  fig08_dp:
+    epsilons: [0.5, 1, 2, 4, 8]
+    UNSW-NB15:
+      f1: [86.9, 89.3, 90.8, 92.0, 92.9]
+      f1_sd: [0.9, 0.7, 0.6, 0.5, 0.4]
+      sigma: [2.43, 1.39, 0.87, 0.62, 0.48]
+      eps_at_stop: [0.41, 0.83, 1.68, 3.39, 6.81]
+      accuracy: [85.8, 88.4, 90.0, 91.3, 92.2]
+      q: 0.0356
+      C: 0.82
+      f1_nodp: 94.1
+    CICIDS2017:
+      f1: [90.1, 92.6, 94.3, 95.6, 96.4]
+      f1_sd: [1.1, 0.8, 0.6, 0.5, 0.4]
+      sigma: [2.01, 1.18, 0.76, 0.56, 0.45]
+      eps_at_stop: [0.38, 0.79, 1.59, 3.21, 6.47]
+      accuracy: [92.9, 94.6, 95.8, 96.8, 97.4]
+      q: 0.0178
+      C: 0.64
+      f1_nodp: 97.7
+
+  fig09_mia:
+    configs:
+      - {label: "ε = 0.5", epsilon: 0.5}
+      - {label: "ε = 1", epsilon: 1}
+      - {label: "ε = 2", epsilon: 2}
+      - {label: "ε = 4", epsilon: 4}
+      - {label: "ε = 8", epsilon: 8}
+      - {label: no DP, epsilon: null}
+    auc:
+      UNSW-NB15: [0.503, 0.506, 0.511, 0.519, 0.528, 0.562]
+      CICIDS2017: [0.502, 0.504, 0.509, 0.515, 0.524, 0.551]
+    tpr_at_1pct:
+      UNSW-NB15: [0.011, 0.012, 0.014, 0.018, 0.024, 0.041]
+      CICIDS2017: [0.0105, 0.0115, 0.013, 0.016, 0.021, 0.036]
+    tpr_at_01pct:
+      UNSW-NB15: [0.0011, 0.0012, 0.0015, 0.0021, 0.0030, 0.0062]
+      CICIDS2017: [0.00105, 0.0012, 0.0014, 0.0019, 0.0027, 0.0055]
+    auc_sd: 0.004
+
+  fig10_qkd_shares:
+    - {scenario: No Eve, eve_fraction: 0.0, accepted: 100.0, rekeyed: 0.0, skipped: 0.0}
+    - {scenario: Eve 10%, eve_fraction: 0.1, accepted: 52.0, rekeyed: 33.0, skipped: 15.0}
+    - {scenario: Eve 25%, eve_fraction: 0.25, accepted: 21.0, rekeyed: 38.0, skipped: 41.0}
+    - {scenario: Eve 50%, eve_fraction: 0.5, accepted: 0.0, rekeyed: 6.0, skipped: 94.0}
+    - {scenario: Eve 100%, eve_fraction: 1.0, accepted: 0.0, rekeyed: 0.0, skipped: 100.0}
+  fig10_qkd_points:
+    n: 60
+    abort_qber: 0.11
+    qber_base: 0.02
+
+  fig12_attacks:
+    eta: [0.01, 0.05, 0.1]
+    robust_sd: [0.8, 1.6, 2.4]
+    evasion_frac: 0.85
+    robust_acc:
+      - {dataset: UNSW-NB15, attack: FGSM, values: [91.2, 74.5, 52.3]}
+      - {dataset: UNSW-NB15, attack: PGD, values: [89.8, 63.1, 35.6]}
+      - {dataset: CICIDS2017, attack: FGSM, values: [95.4, 81.2, 60.7]}
+      - {dataset: CICIDS2017, attack: PGD, values: [94.1, 70.3, 42.8]}
+
+  fig13_heldout:
+    families:
+      UNSW-NB15:
+        - {name: Exploits, n_flows: 11132}
+        - {name: Reconnaissance, n_flows: 3496}
+        - {name: DoS, n_flows: 4089}
+      CICIDS2017:
+        - {name: PortScan, n_flows: 158930}
+        - {name: DoS Hulk, n_flows: 231073}
+        - {name: Web Attack - Brute Force, n_flows: 1507}
+    methods:
+      - FQIDS, none
+      - FQIDS, SMOTE
+      - FQIDS, CTGAN
+      - FQIDS, QGAN
+      - XGBoost
+      - FedAvg-MLP
+    recall:
+      Exploits: [41.2, 44.8, 46.1, 52.7, 38.4, 40.9]
+      Reconnaissance: [55.3, 58.0, 59.2, 63.8, 51.7, 54.1]
+      DoS: [33.5, 36.2, 37.0, 41.9, 30.8, 32.6]
+      PortScan: [61.4, 64.9, 66.3, 71.3, 58.2, 60.7]
+      "DoS Hulk": [47.8, 51.2, 52.5, 57.6, 44.1, 46.9]
+      "Web Attack - Brute Force": [28.6, 31.4, 32.9, 37.2, 25.3, 27.8]
+    ci_halfwidth:
+      "FQIDS, none": 2.1
+      "FQIDS, SMOTE": 2.0
+      "FQIDS, CTGAN": 2.2
+      "FQIDS, QGAN": 1.9
+      XGBoost: 1.2
+      "FedAvg-MLP": 2.4
+
+  fig14b_rare:
+    note: Rare-family KernelSHAP (Heartbleed n=11, Infiltration n=36); manuscript Fig. 14b.
+    Heartbleed:
+      n_flows: 11
+      features:
+        - {feature: Destination Port, mean_abs_phi: 4.6}
+        - {feature: Flow Duration, mean_abs_phi: 3.9}
+        - {feature: Total Fwd Packets, mean_abs_phi: 3.2}
+        - {feature: Fwd Packet Length Max, mean_abs_phi: 2.8}
+        - {feature: Flow Bytes/s, mean_abs_phi: 2.4}
+    Infiltration:
+      n_flows: 36
+      features:
+        - {feature: Flow IAT Mean, mean_abs_phi: 4.1}
+        - {feature: Bwd Packet Length Mean, mean_abs_phi: 3.6}
+        - {feature: Packet Length Variance, mean_abs_phi: 3.1}
+        - {feature: Init_Win_bytes_backward, mean_abs_phi: 2.7}
+        - {feature: Subflow Fwd Bytes, mean_abs_phi: 2.3}
+
+  fig14_shap:
+    UNSW-NB15:
+      - {feature: tcprtt, mean_abs_phi: 5.7}
+      - {feature: ct_src_dport_ltm, mean_abs_phi: 4.9}
+      - {feature: sload, mean_abs_phi: 4.3}
+      - {feature: dbytes, mean_abs_phi: 3.5}
+      - {feature: sbytes, mean_abs_phi: 3.1}
+      - {feature: rate, mean_abs_phi: 2.9}
+      - {feature: dload, mean_abs_phi: 2.6}
+      - {feature: smean, mean_abs_phi: 2.2}
+      - {feature: dmean, mean_abs_phi: 2.0}
+      - {feature: dpkts, mean_abs_phi: 1.6}
+    CICIDS2017:
+      - {feature: Destination Port, mean_abs_phi: 5.8}
+      - {feature: Flow IAT Mean, mean_abs_phi: 4.1}
+      - {feature: Fwd Packet Length Max, mean_abs_phi: 3.7}
+      - {feature: Packet Length Variance, mean_abs_phi: 3.3}
+      - {feature: Init_Win_bytes_forward, mean_abs_phi: 3.0}
+      - {feature: Average Packet Size, mean_abs_phi: 2.7}
+      - {feature: Bwd Packet Length Mean, mean_abs_phi: 2.4}
+      - {feature: Flow Duration, mean_abs_phi: 2.2}
+      - {feature: Fwd IAT Total, mean_abs_phi: 1.9}
+      - {feature: Flow Bytes/s, mean_abs_phi: 1.7}
+
+  fig15_round_time:
+    components:
+      - Local training (E = 5)
+      - Validation / early-stop check
+      - Uplink + downlink transfer
+      - Aggregation
+      - Model serialisation
+      - BB84 key derivation
+      - AES-256-GCM encrypt + decrypt
+    seconds:
+      UNSW-NB15: [16.42, 1.71, 0.31, 0.1396, 0.012, 0.008, 0.0004]
+      CICIDS2017: [13.02, 1.38, 0.27, 0.1616, 0.010, 0.008, 0.0004]
+
+  fig15_comm:
+    nodes: [5, 10, 20, 50]
+    uplink_bytes:
+      UNSW-NB15: 868
+      CICIDS2017: 484
+
+  fig15_cost:
+    FQIDS:
+      train_time_s: [803.5, 588.1]
+      model_size_bytes: [776, 392]
+      throughput_flows_s: [2150, 3900]
+    XGBoost:
+      train_time_s: [4.1, 3.2]
+      model_size_bytes: [412000, 298000]
+      throughput_flows_s: [1800000, 2100000]
+    Random forest:
+      train_time_s: [6.8, 5.1]
+      model_size_bytes: [18400000, 9700000]
+      throughput_flows_s: [420000, 460000]
+    MLP (centralised):
+      train_time_s: [21.5, 17.9]
+      model_size_bytes: [16644, 12804]
+      throughput_flows_s: [2500000, 2700000]
+
+  fig15_scalars:
+    trainable_parameters_P: {UNSW-NB15: "194", CICIDS2017: "98"}
+    circuit_depth: {UNSW-NB15: "152", CICIDS2017: "76"}
+    rounds_to_stop: {UNSW-NB15: 43.2, CICIDS2017: 39.6}
+    bb84_ms: 8.0
+    aes_gcm_ms: 0.4
+    n_nodes_total_uplink: 10

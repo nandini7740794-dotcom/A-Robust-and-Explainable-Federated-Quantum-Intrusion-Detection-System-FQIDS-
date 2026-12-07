@@ -1,0 +1,10 @@
+{
+  "params": {
+    "n_estimators": 400,
+    "max_depth": 6,
+    "learning_rate": 0.029884095719955397,
+    "subsample": 0.8377200120798787,
+    "colsample_bytree": 0.7351644902028533
+  },
+  "mean_val_loss": 0.18369430005550386
+}

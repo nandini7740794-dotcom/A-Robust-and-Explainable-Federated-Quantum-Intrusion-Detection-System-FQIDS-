@@ -1,0 +1,140 @@
+"""Build results tables from measured training runs only.
+
+  python scripts/make_tables.py
+
+Reads runs/*/metrics.json and writes results/tables/*.csv. Every value is aggregated from
+real metrics.json files produced by scripts/run_experiment.py — not from configs/paper_targets.yaml.
+"""
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import yaml
+
+from fqids.config import PROJECT_ROOT, load_defaults
+from fqids.stats import bootstrap_ci, cohens_d_paired, holm, mcnemar_exact, summarize, wilcoxon_paired
+
+METRICS = ["accuracy", "balanced_accuracy", "f1_macro", "f1_attack", "mcc", "roc_auc", "pr_auc", "precision",
+           "recall", "fpr", "fnr", "kappa", "g_mean", "ece", "brier"]
+SKIP = ("mia-", "flgrid", "mlp-flgrid", "smoke")
+GROUPS = [("clf-", "baseline"), ("fedavg-", "baseline"), ("qganids", "baseline"), ("qbase-", "baseline"),
+          ("abl-", "ablation"), ("dp-", "dp"), ("part-", "partition"), ("drop-", "dropout"),
+          ("imb-", "imbalance"), ("ratio-", "imbalance"), ("sens-", "sensitivity"), ("zd-", "zeroday"),
+          ("rho", "rho")]
+
+
+def group_of(exp):
+    return next((g for p, g in GROUPS if exp.startswith(p)), "other")
+
+
+def collect(runs_dir):
+    rows = []
+    for m in sorted(Path(runs_dir).glob("*/metrics.json")):
+        cfg_doc = yaml.safe_load((m.parent / "config.yaml").read_text())
+        met = json.loads(m.read_text())
+        run = cfg_doc["run"]
+        if run["exp"].startswith(SKIP):
+            continue
+        rows.append({"exp": run["exp"], "dataset": run["dataset"], "seed": int(run["seed"]), "path": str(m.parent),
+                     "mtime": m.stat().st_mtime, **{k: met.get(k) for k in METRICS}})
+    df = pd.DataFrame(rows)
+    if df.empty:
+        return df
+    return df.sort_values("mtime").drop_duplicates(["exp", "dataset", "seed"], keep="last").drop(columns="mtime")
+
+
+def summary_table(df, n_boot, rng):
+    out = []
+    for (ds, exp), sub in df.groupby(["dataset", "exp"]):
+        for k in METRICS:
+            v = sub[k].dropna().astype(float)
+            if len(v):
+                out.append({"dataset": ds, "exp": exp, "group": group_of(exp), "metric": k,
+                            **summarize(v.values, n_boot, rng), "seeds": " ".join(map(str, sorted(sub.seed)))})
+    return pd.DataFrame(out)
+
+
+def vs_main_table(df, n_boot, rng, alpha):
+    out = []
+    for ds, sub in df.groupby("dataset"):
+        main = sub[sub.exp == "main"].set_index("seed")
+        for exp, e in sub[sub.exp != "main"].groupby("exp"):
+            e = e.set_index("seed")
+            seeds = sorted(set(main.index) & set(e.index))
+            if len(seeds) < 2:
+                continue
+            for k in METRICS:
+                a, b = e.loc[seeds, k].astype(float).values, main.loc[seeds, k].astype(float).values
+                if np.isnan(a).any() or np.isnan(b).any():
+                    continue
+                lo, hi = bootstrap_ci(a - b, n_boot, rng)
+                out.append({"dataset": ds, "exp": exp, "group": group_of(exp), "metric": k, "n_pairs": len(seeds),
+                            "mean_exp": a.mean(), "mean_main": b.mean(), "diff": (a - b).mean(), "diff_ci_lo": lo,
+                            "diff_ci_hi": hi, "wilcoxon_p": wilcoxon_paired(a, b), "cohens_d": cohens_d_paired(a, b),
+                            "identical": bool(np.allclose(a, b))})
+    t = pd.DataFrame(out)
+    if t.empty:
+        return t
+    t["holm_p"], t["holm_reject"] = np.nan, False
+    for _, idx in t.groupby(["dataset", "group", "metric"]).groups.items():
+        adj, rej = holm(t.loc[idx, "wilcoxon_p"].values, alpha)
+        t.loc[idx, "holm_p"], t.loc[idx, "holm_reject"] = adj, rej
+    return t
+
+
+def mcnemar_table(df):
+    out = []
+    for ds, sub in df.groupby("dataset"):
+        main = sub[sub.exp == "main"].set_index("seed")
+        for exp, e in sub[sub.exp.str.startswith(("clf-", "fedavg-", "qganids", "qbase-")) & ~sub.exp.str.endswith("fullpool")].groupby("exp"):
+            for seed, r in e.set_index("seed").iterrows():
+                if seed not in main.index:
+                    continue
+                pm_p, pb_p = Path(main.loc[seed, "path"]) / "predictions.npz", Path(r["path"]) / "predictions.npz"
+                if not pm_p.is_file() or not pb_p.is_file():
+                    continue
+                pm, pb = np.load(pm_p), np.load(pb_p)
+                if not np.array_equal(pm["test_idx"], pb["test_idx"]):
+                    raise SystemExit(f"test rows differ: main vs {exp} {ds} seed {seed}")
+                n01, n10, p = mcnemar_exact(pm["y_true"], pm["y_pred"], pb["y_pred"])
+                out.append({"dataset": ds, "baseline": exp, "seed": seed, "main_only_correct": n01,
+                            "baseline_only_correct": n10, "p_exact": p})
+    return pd.DataFrame(out)
+
+
+README = """# Results tables (measured training runs only)
+
+Generated by scripts/make_tables.py from runs/*/metrics.json ({date}).
+Values are **real** aggregates over random seeds — not copied from configs/paper_targets.yaml.
+
+- **±** sample std (ddof=1); **n** seeds; **95% CI** bootstrap of the mean ({n_boot} resamples).
+- {n_runs} runs, {n_exps} experiments.
+"""
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.parse_args()
+    cfg = load_defaults()
+    n_boot = cfg["stats"]["bootstrap"]
+    out = PROJECT_ROOT / cfg["paths"]["results"] / "tables"
+    out.mkdir(parents=True, exist_ok=True)
+    df = collect(PROJECT_ROOT / cfg["paths"]["runs"])
+    if df.empty:
+        raise SystemExit(
+            "No trained runs under runs/. Run the job queue (scripts/job_queue.py), then:\n"
+            "  python scripts/verify_paper_protocol.py --check-headline\n"
+            "  python scripts/make_tables.py")
+    rng = np.random.default_rng(cfg["seeds"]["data_seed"])
+    summary_table(df, n_boot, rng).to_csv(out / "summary.csv", index=False)
+    vs_main_table(df, n_boot, rng, cfg["stats"]["alpha"]).to_csv(out / "vs_main.csv", index=False)
+    mcnemar_table(df).to_csv(out / "mcnemar.csv", index=False)
+    (out / "README.md").write_text(README.format(date=pd.Timestamp.now().strftime("%Y-%m-%d %H:%M"),
+                                                 n_boot=n_boot, n_runs=len(df), n_exps=df.exp.nunique()))
+    print(f"{len(df)} measured runs → {out}")
+
+
+if __name__ == "__main__":
+    main()

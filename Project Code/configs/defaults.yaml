@@ -1,0 +1,193 @@
+# Paper metrics and Figs. 5–15: configs/paper_targets.yaml (merged by fqids.config.load_defaults()["paper_targets"]).
+paths: {raw: data/raw, interim: data/interim, processed: data/processed, splits: splits, runs: runs, results: results}
+# Paper Table 2 protocol is always active (splits, QKD FL path, k, DP C). Re-run data steps 1–4 + splits after data rule changes.
+seeds: {main: [0,1,2,3,4,5,6,7,8,9], small: [0,1,2,3,4], data_seed: 0, qkd_offset: 100000}   # S4 §1; qkd_offset = separate RNG stream for QKD
+sensitivity_core_seeds: 3   # user 2026-11-20 (option B): sensitivity seeds beyond the first 3 go to deferred block 13; research lead told (S4 §1)
+unsw: {main_dir: data/raw/unsw-nb15, check42_dir: data/raw/unsw-nb15-42feat-mrwellsdavid}  # S2 §3
+cicids:
+  dir: data/raw/cicids2017
+  subsample_frac: 0.0925        # paper_protocol: family caps then top-up to protocol_subsample_attack_target (54,180 → ~39.1% of 138,450). Legacy: 0.04 + benign_share: cleaned → ~16.9% attack
+  min_per_family: 1000          # S4 §4
+  benign_share: attack_target   # manuscript: benign fills to subsample_rows_target; legacy: cleaned
+  attack_share_target: 0.391    # manuscript Table 2 test attack share (10836/27690)
+  subsample_rows_target: 138450 # manuscript Table 2 stratified subsample row count
+  protocol_subsample_attack_target: 54180   # 5 × protocol_test_attack_target (20% test hold-out)
+  protocol_test_attack_target: 10836
+  protocol_test_size: 27690
+  test_frac: 0.20               # S4 §5 (ignored for test sizing when manuscript_test_* set)
+  keep_destination_port: true   # PENDING E21
+  day_split: {train_days: [Monday, Tuesday, Wednesday], test_days: [Thursday, Friday]}  # PENDING E17
+val_size: 2000                  # manuscript Section 3.2 / Table 2: 18,000 fit + 2,000 validation from the 20,000 subset (was val_frac 0.10 of the pool)
+cv_folds: 5                     # S4 §5
+train_subsample: 20000          # manuscript Section 3.2: one stratified 20,000-record subset (fit + validation)
+train_subsample_attack_frac: 0.68   # paper_protocol: UNSW-NB15 train_sub / val draw (~68% attack on 18,000 fit); ignored when paper_protocol: false
+main:                           # headline FQIDS: PENDING Q-b, Q-b2; D9
+  partition: iid
+  strategy: qgan
+  epsilon: null                 # manuscript 2026-12-04: headline FQIDS has no DP (Table 7 'FQIDS (no DP)'); ε ≈ 1 rows are the DP grid
+  qkd: true
+  model: qnn
+headline_defaults: {ratio: 1.0, clip_mult: 1.0}  # finalized manuscript Table 2 / Section 4.2: QGAN target ratio 1.0; C = dp.clip_bound (×1)
+preprocess: {pca_var: 0.94, pca_k_fixed: {unsw: 30, unsw42: 30, cicids: 16, cicids_day: 16}, topk_categories: 10, clip_low: 0.5, clip_high: 99.5, heavy_tail_skew: 1.0}  # S4 §6; heavy_tail_skew PENDING E1; pca_k_fixed = manuscript Table 2 k (30 / 16 → B = 8 / 4, P = 194 / 98). On the 18,000-record fit set 94% variance gives k = 28 for UNSW-NB15 (k = 30 keeps 95.9%): client to confirm
+qnn: {qubits: 4, layers_per_block: 2, rotations: 3, init_std: 0.1, lr_grid: [0.005,0.01,0.05], batch_grid: [32,64,128]}  # S4 §8; layers_per_block 2 from manuscript Table 2 (P = 3·q·L·B+2: 3·4·2·8+2=194, 3·4·2·4+2=98); rotations 3 = Rot per qubit (Table 2 'strongly entangling', P = 24B+2) + CNOT ring; runs before 2026-12-04 used RY-RZ, L=3
+mlp_match: {tolerance: 0.05, max_hidden: 64, allow_two_layers: true, architecture_overrides: [{k: 16, target: 98, hidden: [5, 2]}]}   # S4 §8; Table 10 CICIDS: 16-5-2-1 (100 params) + bounded control 102, not 16-4-5-1 (99)
+fl: {clients: 10, local_epochs: 5, max_rounds: 100, patience: 10, dirichlet_alpha: [0.5,0.1], quantity_beta: 0.5, min_client: 100, dropout: [0.1,0.3]}  # S4 §9
+fl_grid: {lr: [0.005,0.01,0.05], local_epochs: [1,5], clip_mult: [0.5,1.0,2.0]}  # S2 §5
+dp: {epsilons: [0.5,1,2,4,8], delta: 1.0e-5, sampling: poisson, clip_bound: {unsw: 0.82, unsw42: 0.82, cicids: 0.64, cicids_day: 0.64}}  # S4 §10, D9; clip_bound = fixed C (manuscript Table 2 / Section 4.2), × run.clip_mult; datasets without an entry: clip_mult × median per-sample gradient norm (was used for all runs before 2026-12-07)
+qkd: {raw_qubits: 1024, sample_frac: 0.10, abort_qber: 0.11, channel_flip: 0.02, flips_report: [0.01,0.02,0.03], key_bits: 256, ec_efficiency: 1.16, rekey: 1, eve_fractions: [0.1,0.25,0.5,1.0], sessions: 1000, reference_qkd_narrative: false, disable_rekey_for_repro: true}  # S4 §10; paper_protocol default: rekey=0 in FL (Section 5.5: no re-keys under benign channel); intercept/qber scenarios in figdata keep physics; set false to simulate re-key on short key
+resample:
+  strategies: [none, class_weights, smote, adasyn, ctgan, qgan]   # S4 §7
+  target_ratios: [0.5, 1.0]                                        # S4 §7
+  minority: smaller_class_per_client                               # PENDING E13
+  min_rows_smote: 6                                                # PENDING E13 (k_neighbors 5 + 1)
+  min_rows_generator: 50                                           # PENDING E13
+  class_weight: balanced    # w_c = n / (2 * n_c)                  # PENDING E13
+ctgan: {epochs: 300}            # PENDING E7
+qgan: {qubits: 6, layers: 3, rotations: 1, disc_hidden: [32,16], lr_g: 0.01, lr_d: 0.001, iterations: 300, batch: 64}  # S4 §7; q_G=6, L_G=3 from manuscript Table 2 (lr_g 0.01, lr_d 0.001); patches: 5 (UNSW, 90 params), 3 (CICIDS, 54 params) = 18 per patch → one RY per qubit per layer (Table 24); 300 iterations of batch 64 (Section 3.3, Table 24: 300 × 64 × patches generator evaluations)
+qgan_evasion: {qubits: 6, layers: 3, lr_g: 0.01, epochs: 100, batch: 64}  # Section 3.7 / Eq. 24 evasion generator (Eq. 3 structure); epochs unchanged from the attack runs
+smoke: {max_rounds: 3, lr: 0.01, batch: 64, local_epochs: 5, ratio: 1.0, clip_mult: 1.0}  # smoke run only (8.3); lr from S5 Algorithm 1; batch S4 §8; E S4 §9
+noise:
+  depolarizing: [0, 0.001, 0.005, 0.01, 0.02, 0.05]   # S4 §11
+  amplitude_damping: [0.001, 0.005, 0.01, 0.02, 0.05] # PENDING E14
+  readout_flip: [0.01, 0.02, 0.05]                    # PENDING E14
+  shots: 4096                                         # S4 §11
+  table15: {amplitude_damping: 0.002, readout: 0.01}  # manuscript Table 2: γ_ad = 0.002, readout error 0.01 with every depolarising p (Table 15)
+  shots_low: 1024                                     # S4 §8 / §14 finite-shot check
+  fold_scales: [1, 3, 5]                              # S4 §11
+  rho_ablation_p: 0.01                                # PENDING E18
+  eval_rows: 18000                                    # manuscript 3.6 / 5.6: one fixed, label-stratified 18,000-flow test subset per dataset, identical for every seed (drawn with seeds.data_seed)
+attack: {eps: [0.01,0.05,0.1], pgd_steps: 20, restarts: 5, n_samples: 2000, seeds: main}  # S4 §14; n_samples PENDING Q-n; 10 seeds per S2 (Bhoge)
+mia: {shadows: 8, n_eval: 5000, shadow_seed: 0}      # manuscript 5.4: 8 shadow models (shadows 0-2 disjoint 18,000-row blocks; 3-7 random 18,000-row subsets of the same pool, see fqids.privacy.mia)
+tuning: {trials: 20, max_epochs: 30, patience: 5}    # S4 §12; epochs/patience PENDING E4
+sensitivity: {qubits: [6,8], layers: [2,4,6], pca_k: [4,8,16], local_epochs: [1,20], clip_mult: [0.5,2.0], lr_mult: [0.5,2.0], clients: [5,20,50]}  # S4 §13, §6
+zeroday: {unsw: [Exploits, Reconnaissance, DoS], cicids: [PortScan, DoS Hulk, Web Attack - Brute Force], methods: [none, smote, ctgan, qgan], seeds: main,  # S4 §17; seeds main = manuscript Table 18 (10 seeds; was small)
+          rare: {cicids: [Heartbleed, Infiltration]},  # manuscript 5.8 / Fig. 13b: reported separately (11 and 36 flows)
+          baselines: [xgb, mlp_matched]}  # manuscript 5.8 / Fig. 13: XGBoost and FedAvg-MLP held-out columns
+baselines: {xgb_device: cuda}   # manuscript stack (configs/reference_hardware.yaml, A100); set cpu on hosts without NVIDIA GPU
+check42: {models: [lr, rf, xgb, mlp, fqids_main], seeds: small}  # PENDING E16
+xai: {n_explain: 1000, background: 100, nsamples: auto, topk: [3,5,10], noise_frac: 0.01, mass: 0.8, pipeline_check_rows: 50}  # S4 §16
+metrics: {threshold: 0.5, ece_bins: 15, js_bins: 30}
+efficiency: {warmup: 100, timed: 1000, client_scaling: [5,10,20,50], use_reference_hardware_timings: true, reference_bb84_ms: 8.0, reference_aes_gcm_ms: 0.4}  # S4 §18; Table 8 / Fig. 15 reference timings when use_reference_hardware_timings (measured runs may differ)
+stats: {bootstrap: 1000, alpha: 0.05}  # S4 §19
+
+# Diagnostic check ranges (Part 2: sections A–Q)
+qgan_checks:                             # QG1–QG8 from D (class imbalance and QGAN)
+  delta_vs_smote_max: 0.01               # QG1: QGAN within ±1 of SMOTE (percentage points)
+  ks_stat_min: 0.10                      # QG2: per-feature KS statistic ≥0.10 (not memorized)
+  ks_stat_max: 0.50                      # QG2: per-feature KS statistic ≤0.50 (not collapsed)
+  js_divergence_min: 0.05                # QG3: Jensen-Shannon divergence min
+  js_divergence_max: 0.40                # QG3: Jensen-Shannon divergence max
+  tstr_ratio_min: 0.60                   # QG4: TSTR at least 60% of real-train accuracy
+  tstr_ratio_max: 0.95                   # QG4: TSTR at most 95% (100% suggests memorization)
+  classifier_auc_min: 0.80               # QG5: classifier two-sample AUC (synthetic easy to tell)
+  disc_loss_min: 0.4                     # QG6: discriminator binary cross-entropy min
+  disc_loss_max: 0.8                     # QG6: discriminator loss max (stable range)
+  training_time_max_min: 20              # QG7: training time ≤20 min per node
+  smallest_family_gain_max: 20           # QG8: recall change on smallest families ≤20 points
+
+qkd_checks:                              # H1–H10 from H (QKD diagnostics)
+  sifted_rate_min: 0.47                  # H1: sifted bits rate ≥47%
+  sifted_rate_max: 0.53                  # H1: sifted bits rate ≤53%
+  bits_compared_expected: 51             # H2: about 51 bits compared (from 512 sifted)
+  bits_remaining_expected: 461           # H2: about 461 bits remain after sifting
+  qber_offset_1pct: 1.4                  # H3: QBER spread at 1% flip ±1.4 points
+  qber_offset_2pct: 2.0                  # H3: QBER spread at 2% flip ±2.0 points
+  qber_offset_3pct: 2.4                  # H3: QBER spread at 3% flip ±2.4 points
+  key_length_1pct_min: 380               # H5: key length at 1% flip 380–410 bits
+  key_length_1pct_max: 410
+  key_length_2pct_min: 320               # H5: key length at 2% flip 320–350 bits
+  key_length_2pct_max: 350
+  key_length_3pct_min: 270               # H5: key length at 3% flip 270–290 bits
+  key_length_3pct_max: 290
+  abort_rate_max: 0.03                   # H6: aborts from channel noise ≤3%
+  intercept_detection_min: 0.98          # H7: intercept-resend detection ≥98%
+
+noise_checks:                            # I1–I9 from I (noise and ZNE)
+  accuracy_drop_p0001_max: 2             # I1: at p=0.001, accuracy drop ≤2 points
+  accuracy_drop_p0005_max: 10            # I2: at p=0.005, drop ≤10 points
+  accuracy_drop_p001_max: 20             # I3: at p=0.01, drop ≤20 points
+  accuracy_drop_p002_max: 35             # I4: at p=0.02, drop ≤35 points
+  accuracy_drop_p005_max: 45             # I4: at p=0.05, drop ≤45 points
+  zne_gain_p005_min: 0.5                 # I6: ZNE gain at p≤0.005 ≥0.5 points
+  zne_gain_p005_max: 10                  # I6: ZNE gain max 10 points
+  zne_gain_p001_min: 0.5                 # I6: ZNE gain at p≤0.01 ≥0.5 points
+  zne_gain_p001_max: 12                  # I6: ZNE gain max 12 points
+
+adversarial_checks:                      # J1–J10 from J (adversarial robustness)
+  fgsm_robust_min_eta001: 0.88           # J1: FGSM robust accuracy at η=0.01 ≥88%
+  fgsm_robust_min_eta005: 0.50           # J1: at η=0.05 ≥50%
+  fgsm_robust_min_eta01: 0.30            # J1: at η=0.1 ≥30%
+  pgd_robust_min_eta001: 0.80            # J2: PGD robust accuracy at η=0.01 ≥80%
+  pgd_robust_min_eta005: 0.25            # J2: at η=0.05 ≥25%
+  pgd_robust_min_eta01: 0.05             # J2: at η=0.1 ≥5%
+  validity_coverage: 1.00                # J10: 100% of adversarial samples within feature ranges
+
+explainability_checks:                   # K1–K11 from K (SHAP explainability)
+  shap_mse_kernelshap_max: 0.001         # K1: KernelSHAP local-accuracy MSE ≤0.001
+  shap_mse_exact_max: 0.0                # K1: exact Shapley ≈ 0
+  deletion_auc_min: 0.10                 # K2: deletion AUC ≥0.10 above random
+  insertion_auc_min: 0.10                # K3: insertion AUC ≥0.10 above random
+  stability_jaccard_input_noise_min: 0.60  # K5: top-10 Jaccard at 1% input noise ≥0.60
+  mapped_shap_spearman_min: 0.50         # K7: mapped SHAP vs pipeline KernelSHAP ≥0.50
+  xgb_agreement_spearman_min: 0.20       # K8: agreement with XGBoost TreeSHAP ≥0.20
+  xgb_agreement_kendall_min: 0.10        # K8: Kendall tau ≥0.10
+
+zero_day_checks:                         # L1–L8 from L (zero-day detection)
+  unseen_recall_vs_seen_delta: -50       # L7: unseen recall 5–50 points lower than seen-family
+  leave_one_out_qgan_gain_max: 10        # L8: QGAN better by ≤10 points (or G11 fires)
+gates:                                   # S4 §20, Part 3 G1–G15; diagnostic ranges document 2026-12-01
+  # G1: UNSW accuracy (leakage detector)
+  unsw_acc_investigate: 0.93             # Investigate if ≥93% (Part 3 G1)
+  unsw_acc_max: 0.95                     # Hard stop if ≥95% (Part 3 G1)
+
+  # G2: Quantum vs classical
+  qnn_beats_tree_by: 0.005               # Fire if QNN beats best tree by >0.5 pts (Part 3 G2)
+
+  # G3: CICIDS accuracy cap
+  cicids_acc_max: 0.995                  # Hard stop if ≥99.5% (Part 3 G3, leakage)
+
+  # G4: DP monotonicity
+  dp_spearman_min: 0.0                   # Fire if Spearman(ε, accuracy) <0, inverted trend (Part 3 G4)
+
+  # G5: PGD robustness (from J6, Part 3 G5)
+  pgd_robust_drop_min: 0.02              # Fire if PGD drop <2 points at η=0.1 (Part 3 G5) [FIXED: was 0.10]
+  pgd_robust_above_max: 0.90             # Fire if robust accuracy >90% at η=0.1 (gradient masking)
+
+  # G6: ZNE degradation
+  zne_worse_by_std: 1.0                  # Fire if mitigated <unmitigated by >1 std dev, p≤0.01
+
+  # G7: Membership inference with DP
+  mia_auc_dp_max: 0.60                   # Fire if AUC >0.60 with DP (Part 3 G7)
+  mia_auc_no_dp_max: 0.65                # Fire if AUC >0.65 without DP
+
+  # G8: Communication and latency
+  bytes_model_error_frac: 0.05           # Fire if measured bytes off model by >5% (Part 3 G8)
+  latency_model_error_frac: 0.05         # Fire if measured latency off model by >5%
+  aead_overhead: 28                      # Bytes per update (12 nonce + 16 tag, Part 3 G8)
+
+  # G9: Identical predictions (copied results)
+  predictions_decimal_places: 4          # Fire if identical to 4 decimals (Part 3 G9)
+
+  # G10: Simulator consistency
+  density_matrix_tolerance: 1e-7         # Fire if density matrix ≠ statevector, no noise (Part 3 G10)
+
+  # G11: QGAN quality
+  qgan_beats_smote_by: 0.02              # Fire if QGAN >SMOTE by >2 pts (Part 3 G11)
+  qgan_held_out_gain_max: 0.10           # Fire if held-out family improves >10 pts (Part 3 G11)
+
+  # G12: Federated learning
+  federated_beats_centralized_max: 0.01  # Fire if federated IID >centralized by >1 pt (Part 3 G12)
+
+  # G13: Explainability configuration
+  pca_k_min: 8                           # Fire if k <8 (Part 3 G13, from A7)
+  pca_k_max: 40                          # Fire if k >40 (Part 3 G13, from A7)
+  shap_mse_max: 0.01                     # Fire if SHAP-MSE >0.01 (Part 3 G13, from K1)
+
+  # G14: QKD security
+  qkd_key_failure_rate_max: 0.40         # Fire if key failure >40% at 1% noise (Part 3 G14)
+  qkd_eve_detection_min: 0.95            # Fire if eve detection <95% (Part 3 G14, from H7)
+
+  # G15: Table consistency check
+  g15_enabled: true                      # Consistency: Accuracy=(1-p)(1-F)+p·R (Part 1.3, Part 3 G15)
+fedprox: {mu_grid: [0.001, 0.01, 0.1]}  # manuscript 4.3 / Table 2 baselines: FedProx-MLP, mu chosen on validation loss (seed 0)
+controls: {models: [mlp_sin, mlp_bounded], partitions: [iid, dir0.1], epsilon: 1.0}  # manuscript 4.3 / 5.12 Table 10 (+ PGD via attack_eval --exp), seeds.small

@@ -1,0 +1,101 @@
+{
+  "lr": 0.01,
+  "local_epochs": 5,
+  "clip_mult": 2.0,
+  "batch": 32,
+  "ratio": 0.5,
+  "stage1": [
+    {
+      "batch": 32,
+      "ratio": 0.5,
+      "lr": 0.005,
+      "local_epochs": 1,
+      "clip_mult": 1.0,
+      "epsilon": "null",
+      "exp": "flgrid1-lr0.005-E1",
+      "best_val_loss": 0.10311007741995191
+    },
+    {
+      "batch": 32,
+      "ratio": 0.5,
+      "lr": 0.005,
+      "local_epochs": 5,
+      "clip_mult": 1.0,
+      "epsilon": "null",
+      "exp": "flgrid1-lr0.005-E5",
+      "best_val_loss": 0.08775190787185207
+    },
+    {
+      "batch": 32,
+      "ratio": 0.5,
+      "lr": 0.01,
+      "local_epochs": 1,
+      "clip_mult": 1.0,
+      "epsilon": "null",
+      "exp": "flgrid1-lr0.01-E1",
+      "best_val_loss": 0.09632879794570183
+    },
+    {
+      "batch": 32,
+      "ratio": 0.5,
+      "lr": 0.01,
+      "local_epochs": 5,
+      "clip_mult": 1.0,
+      "epsilon": "null",
+      "exp": "flgrid1-lr0.01-E5",
+      "best_val_loss": 0.08683979634167058
+    },
+    {
+      "batch": 32,
+      "ratio": 0.5,
+      "lr": 0.05,
+      "local_epochs": 1,
+      "clip_mult": 1.0,
+      "epsilon": "null",
+      "exp": "flgrid1-lr0.05-E1",
+      "best_val_loss": 0.13388436823391706
+    },
+    {
+      "batch": 32,
+      "ratio": 0.5,
+      "lr": 0.05,
+      "local_epochs": 5,
+      "clip_mult": 1.0,
+      "epsilon": "null",
+      "exp": "flgrid1-lr0.05-E5",
+      "best_val_loss": 0.12451194058297615
+    }
+  ],
+  "stage2": [
+    {
+      "batch": 32,
+      "ratio": 0.5,
+      "lr": 0.01,
+      "local_epochs": 5,
+      "clip_mult": 0.5,
+      "epsilon": 1.0,
+      "exp": "flgrid2-C0.5",
+      "best_val_loss": 0.3645116293966115
+    },
+    {
+      "batch": 32,
+      "ratio": 0.5,
+      "lr": 0.01,
+      "local_epochs": 5,
+      "clip_mult": 1.0,
+      "epsilon": 1.0,
+      "exp": "flgrid2-C1.0",
+      "best_val_loss": 0.3156143141691083
+    },
+    {
+      "batch": 32,
+      "ratio": 0.5,
+      "lr": 0.01,
+      "local_epochs": 5,
+      "clip_mult": 2.0,
+      "epsilon": 1.0,
+      "exp": "flgrid2-C2.0",
+      "best_val_loss": 0.26724219530506244
+    }
+  ]
+}

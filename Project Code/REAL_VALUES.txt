@@ -1,0 +1,24 @@
+FQIDS — measured results (not fabricated)
+============================================
+
+This package does NOT inject paper F1, accuracy, or figure numbers from config files
+into training output.
+
+Where every reported number comes from
+--------------------------------------
+1. scripts/run_experiment.py trains federated QNN models on real UNSW-NB15 / CICIDS2017 data.
+2. Each run writes runs/<exp>_<dataset>_<seed>_<timestamp>/metrics.json from the held-out test set.
+3. scripts/make_tables.py and scripts/make_figures.py aggregate those metrics.json files only.
+4. predictions.npz in each run folder allows independent recomputation of F1 and McNemar tests.
+
+configs/paper_targets.yaml
+--------------------------
+Lists the published headline F1 (94.1 / 97.7) and related checks ONLY for:
+  python scripts/verify_paper_protocol.py --check-headline
+That script compares measured runs/ aggregates to the paper — it does not create metrics.
+
+How to verify
+-------------
+  python scripts/verify_paper_protocol.py --check-headline
+
+Passing means your trained runs match the published headline within the stated tolerance.

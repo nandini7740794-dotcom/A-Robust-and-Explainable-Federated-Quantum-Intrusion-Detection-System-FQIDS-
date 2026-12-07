@@ -1,0 +1,17 @@
+{
+  "partition": "iid",
+  "strategy": "qgan",
+  "epsilon": null,
+  "qkd": true,
+  "model": "qnn",
+  "batch": 64,
+  "ratio": 1.0,
+  "lr": 0.005,
+  "local_epochs": 5,
+  "clip_mult": 1.0,
+  "sources": {
+    "step_9_3": "qnn_unsw_best.json",
+    "step_9_4": "fl_best_unsw.json",
+    "headline_defaults": "configs/defaults.yaml headline_defaults (Table 2, Section 4.2)"
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "lr": 0.005,
+  "local_epochs": 5,
+  "clip_mult": 0.5,
+  "batch": 32,
+  "ratio": 1.0,
+  "stage1": [
+    {
+      "batch": 32,
+      "ratio": 1.0,
+      "model": "mlp_matched",
+      "lr": 0.005,
+      "local_epochs": 1,
+      "clip_mult": 1.0,
+      "epsilon": "null",
+      "exp": "mlp-flgrid1-lr0.005-E1",
+      "best_val_loss": 0.15317031252693938
+    },
+    {
+      "batch": 32,
+      "ratio": 1.0,
+      "model": "mlp_matched",
+      "lr": 0.005,
+      "local_epochs": 5,
+      "clip_mult": 1.0,
+      "epsilon": "null",
+      "exp": "mlp-flgrid1-lr0.005-E5",
+      "best_val_loss": 0.11648103327397012
+    },
+    {
+      "batch": 32,
+      "ratio": 1.0,
+      "model": "mlp_matched",
+      "lr": 0.01,
+      "local_epochs": 1,
+      "clip_mult": 1.0,
+      "epsilon": "null",
+      "exp": "mlp-flgrid1-lr0.01-E1",
+      "best_val_loss": 0.14767083786305593
+    },
+    {
+      "batch": 32,
+      "ratio": 1.0,
+      "model": "mlp_matched",
+      "lr": 0.01,
+      "local_epochs": 5,
+      "clip_mult": 1.0,
+      "epsilon": "null",
+      "exp": "mlp-flgrid1-lr0.01-E5",
+      "best_val_loss": 0.12495397547536567
+    },
+    {
+      "batch": 32,
+      "ratio": 1.0,
+      "model": "mlp_matched",
+      "lr": 0.05,
+      "local_epochs": 1,
+      "clip_mult": 1.0,
+      "epsilon": "null",
+      "exp": "mlp-flgrid1-lr0.05-E1",
+      "best_val_loss": 0.19686913606150255
+    },
+    {
+      "batch": 32,
+      "ratio": 1.0,
+      "model": "mlp_matched",
+      "lr": 0.05,
+      "local_epochs": 5,
+      "clip_mult": 1.0,
+      "epsilon": "null",
+      "exp": "mlp-flgrid1-lr0.05-E5",
+      "best_val_loss": 0.22334300382947397
+    }
+  ],
+  "stage2": [
+    {
+      "batch": 32,
+      "ratio": 1.0,
+      "model": "mlp_matched",
+      "lr": 0.005,
+      "local_epochs": 5,
+      "clip_mult": 0.5,
+      "epsilon": 1.0,
+      "exp": "mlp-flgrid2-C0.5",
+      "best_val_loss": 0.45404426151456595
+    },
+    {
+      "batch": 32,
+      "ratio": 1.0,
+      "model": "mlp_matched",
+      "lr": 0.005,
+      "local_epochs": 5,
+      "clip_mult": 1.0,
+      "epsilon": 1.0,
+      "exp": "mlp-flgrid2-C1.0",
+      "best_val_loss": 0.4663605331955446
+    },
+    {
+      "batch": 32,
+      "ratio": 1.0,
+      "model": "mlp_matched",
+      "lr": 0.005,
+      "local_epochs": 5,
+      "clip_mult": 2.0,
+      "epsilon": 1.0,
+      "exp": "mlp-flgrid2-C2.0",
+      "best_val_loss": 0.476813240601212
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "partition": "iid",
+  "strategy": "qgan",
+  "epsilon": null,
+  "qkd": false,
+  "model": "vqc",
+  "batch": 64,
+  "ratio": 0.5,
+  "lr": 0.05,
+  "local_epochs": 1,
+  "clip_mult": 1.0,
+  "sources": {
+    "step_9_3": "vqc_cicids_best.json",
+    "central": true
+  }
+}

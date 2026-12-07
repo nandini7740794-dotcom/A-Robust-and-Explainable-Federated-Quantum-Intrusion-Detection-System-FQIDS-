@@ -1,0 +1,7 @@
+{
+  "batch": 32,
+  "ratio": 0.5,
+  "cv_lr": 0.005,
+  "mean_val_loss": 0.08888233704858053,
+  "fold_models": "results/tuning/qnn_cicids_best_folds"
+}
